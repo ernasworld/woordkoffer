@@ -5,7 +5,7 @@
 window.UI_TEXT = {
   es: {
     _self: 'Español',
-    _langs: { nl: 'Neerlandés', es: 'Español', it: 'Italiano', fr: 'Francés', pt: 'Portugués', de: 'Alemán', en: 'Inglés', sv: 'Sueco' },
+    _langs: { nl: 'Neerlandés', es: 'Español', it: 'Italiano', fr: 'Francés', pt: 'Portugués', de: 'Alemán', en: 'Inglés', sv: 'Sueco', pap: 'Papiamento' },
 
     // Algemeen en menu
     'Menu': 'Menú',

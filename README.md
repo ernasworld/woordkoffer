@@ -1,4 +1,4 @@
-# Woordkoffer 1.1.5
+# Woordkoffer 1.1.6
 
 Pak je woorden in voor op reis. Woordkoffer is een flashcard-app om de woorden van een taal te leren, met herhaling op het juiste moment. De naam knipoogt naar het spel "Ik ga op reis en ik neem mee".
 
@@ -69,7 +69,7 @@ Open de app daarna altijd via het icoon: Safari kan de gegevens van een gewone w
 
 ## Bestanden
 - `index.html`, `styles.css`, `app.js`: de app
-- `lijsten.js`, `lijsten-sv.js`: de kant-en-klare woordenlijsten (Spaans, Zweeds)
+- `lijsten.js`, `lijsten-sv.js`, `lijsten-pap.js`: de kant-en-klare woordenlijsten (Spaans, Zweeds, Papiaments)
 - `vertalingen.js`: de teksten van de app in andere talen (sleutel = de Nederlandse tekst). Een taal toevoegen is een nieuw blok met dezelfde sleutels
 - `manifest.json`, `sw.js`, `icons/`: nodig om te installeren en offline te werken. Verander `VERSION` in `sw.js` bij elke nieuwe uitgave.
 

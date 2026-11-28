@@ -15,6 +15,7 @@ const LANGS = {
   pt: { name: 'Portugees', flag: '🇵🇹', tts: 'pt-PT', motto: 'a mala de palavras', hello: 'Boa viagem!', bravo: 'Muito bem!', done: 'Terminado!' },
   de: { name: 'Duits', flag: '🇩🇪', tts: 'de-DE', motto: 'der Wortkoffer', hello: 'Gute Reise!', bravo: 'Sehr gut!', done: 'Fertig!' },
   en: { name: 'Engels', flag: '🇬🇧', tts: 'en-GB', motto: 'the word suitcase', hello: 'Have a good trip!', bravo: 'Well done!', done: 'All done!' },
+  pap: { name: 'Papiaments', flag: '🇨🇼', tts: 'pap', silent: true, motto: 'e maleta di palabra', hello: 'Bon biahe!', bravo: 'Masha bon!', done: 'Kla!' },
   sv: { name: 'Zweeds', flag: '🇸🇪', tts: 'sv-SE', motto: 'resväskan med ord', hello: 'Trevlig resa!', bravo: 'Bra jobbat!', done: 'Klart!' },
 };
 // Logo: een koffer met een tekstballonnetje als label (woorden op reis), altijd kobaltblauw.
@@ -35,7 +36,7 @@ const curLang = () => db.settings.lang in LANGS ? db.settings.lang : 'es';
 // De vertalingen staan in vertalingen.js, met de Nederlandse tekst als sleutel.
 const UI = window.UI_TEXT || {};
 const uiLang = () => db.settings.uiTarget && UI[curLang()] ? curLang() : 'nl';
-const LOCALES = { nl: 'nl-NL', es: 'es-ES', it: 'it-IT', fr: 'fr-FR', pt: 'pt-PT', de: 'de-DE', en: 'en-GB', sv: 'sv-SE' };
+const LOCALES = { nl: 'nl-NL', es: 'es-ES', it: 'it-IT', fr: 'fr-FR', pt: 'pt-PT', de: 'de-DE', en: 'en-GB', sv: 'sv-SE', pap: 'nl-NL' };
 const loc = () => LOCALES[uiLang()];
 function t(key, vars) {
   const s = UI[uiLang()]?.[key] ?? key;
@@ -92,7 +93,7 @@ function toast(msg, ms = 2200) {
 }
 
 // ---------- Opslag ----------
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.1.6';
 // Instellingen van de maker. Leeg = staat uit.
 const MAKER = 'ernasworld';
 const SOURCE_URL = 'https://github.com/ernasworld/woordkoffer';
@@ -962,7 +963,7 @@ function flashHtml({ dir, card, revealed, sub, removable, deck, skippable, dots 
   return `<div class="card flash" data-act="${revealed ? 'speak' : 'reveal'}">
       <div class="dir">${dirLabel(dir, deck)}${sub ? ' · ' + esc(sub) : ''}</div>
       ${dots}
-      ${db.settings.autoSpeak && (dir === 'toNl' || revealed || db.settings.speakNl) ? `<button class="iconbtn speak" data-act="speak" aria-label="${t('Spreek uit')}">🔊</button>` : ''}
+      ${db.settings.autoSpeak && !LANGS[lc]?.silent && (dir === 'toNl' || revealed || db.settings.speakNl) ? `<button class="iconbtn speak" data-act="speak" aria-label="${t('Spreek uit')}">🔊</button>` : ''}
       <div class="front" lang="${dir === 'toNl' ? lc : 'nl'}">${esc(front)}</div>
       ${revealed ? `<hr><div class="back" lang="${dir === 'fromNl' ? lc : 'nl'}">${esc(back)}</div>${card.note ? `<div class="note">${esc(card.note)}</div>` : ''}` : ''}
       ${skippable ? `<button class="mini-skip" data-act="skip-word" data-count="Overslaan" title="${t('Nu overslaan; komt de volgende keer terug')}">↷ ${t('Overslaan')}</button>` : ''}
@@ -1588,7 +1589,7 @@ function render() {
 // Wat er bij dit kaartje wordt voorgelezen. Vanzelf: het vreemde woord zodra het op het scherm komt, en in de stand
 // "+ NL" ook de Nederlandse vraag. Met het luidsprekertje (onTap): het vreemde woord als het in beeld is.
 function spokenText(f, onTap = false) {
-  const term = { text: f.card.term, lang: f.lang };
+  const term = LANGS[f.lang]?.silent ? null : { text: f.card.term, lang: f.lang };   // geen stem voor deze taal
   if (f.dir === 'toNl') return !f.revealed || onTap ? term : null;
   if (f.revealed) return term;
   return db.settings.speakNl ? { text: f.card.nl, lang: 'nl' } : null;
