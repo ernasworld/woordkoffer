@@ -1,4 +1,4 @@
-# Woordkoffer 1.1.4
+# Woordkoffer 1.1.5
 
 Pak je woorden in voor op reis. Woordkoffer is een flashcard-app om de woorden van een taal te leren, met herhaling op het juiste moment. De naam knipoogt naar het spel "Ik ga op reis en ik neem mee".
 
@@ -14,6 +14,7 @@ Te gebruiken op **https://woordkoffer.wijgaanopreisennemenmee.nl**.
 - **Eigen lijsten:** woorden plakken (`el perro – de hond`, één per regel) of een .txt/.csv kiezen.
 - **Herhaalschema** zoals bij Anki (SM-2), met de knoppen Opnieuw, Moeilijk, Goed en Makkelijk.
 - **Beide richtingen:** elk nieuw woord komt eerst als taal → Nederlands en een paar kaarten later als Nederlands → taal.
+- **Rondes van 20 woorden:** elke oefenronde heeft maximaal 20 woorden: eerst wat je nog aan het leren bent, de rest ongeveer 2 herhalingen op 1 nieuw woord. Wat niet past, komt in een volgende ronde ("Nog een ronde"). De tijdsschatting gebruikt je gemiddelde antwoordtijd.
 - **Tempo per lijst:** Weinig (10), Normaal (20) of Veel (40) nieuwe woorden per dag, of een eigen aantal. Ga je dezelfde dag verder, dan ga je door met dezelfde woorden; de volgende dag komen er nieuwe bij. Ben je klaar en wil je verder, dan krijg je met één tik een nieuwe portie.
 - **Terugkomen in kaarten:** tijdens het oefenen komt een woord dat je aan het leren bent terug na 8 (Opnieuw), 14 (Moeilijk) of 25 (Goed) andere kaarten, hoe snel je ook bent. Daarna gaat het om dagen.
 - **Alles in woorden:** de app telt unieke woorden, niet kaarten. Per lijst: geleerd · mee bezig · nieuw. Geleerd = in beide richtingen twee keer achter elkaar goed.

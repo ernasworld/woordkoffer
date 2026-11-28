@@ -92,7 +92,7 @@ function toast(msg, ms = 2200) {
 }
 
 // ---------- Opslag ----------
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 // Instellingen van de maker. Leeg = staat uit.
 const MAKER = 'ernasworld';
 const SOURCE_URL = 'https://github.com/ernasworld/woordkoffer';
@@ -342,12 +342,14 @@ function addExtra(target, n) {
   });
   save();
 }
-function startSession(target, extraWords = 0) {
+// Een ronde heeft nooit meer dan ROUND woorden. Eerst de woorden waar je nog mee bezig bent, de rest wordt een
+// mengsel van herhalingen en nieuwe woorden (ongeveer 2 : 1; is er van de ene soort te weinig, dan vult de andere aan).
+// Wat niet past, komt in een volgende ronde.
+const ROUND = 20;
+function planRound(target) {
   const decks = target === 'all' ? langDecks() : db.decks.filter(d => d.id === target);
   const eod = endOfDay(Date.now());
-  if (extraWords) addExtra(target, extraWords);
-  else count(target === 'all' ? 'Geoefend: alles (' + LANGS[curLang()].name + ')' : 'Geoefend: ' + deckLabel(decks[0]));
-  const learn = [], review = [], fresh = [];
+  const learn = [], review = [], freshBy = [];
   for (const deck of decks) {
     const dRev = [];
     for (const c of activeCards(deck)) for (const d of dirsOf(deck)) {
@@ -357,12 +359,36 @@ function startSession(target, extraWords = 0) {
       else learn.push(ref);
     }
     review.push(...shuffle(dRev).slice(0, optsOf(deck).maxReviews));
-    fresh.push(...planNew(deck));
+    freshBy.push(planNew(deck));
   }
+  const keys = refs => [...new Set(refs.map(wordKey))];
+  const learnKeys = shuffle(keys(learn)).slice(0, ROUND);
+  const chosen = new Set(learnKeys);
+  const slots = ROUND - chosen.size;
+  // Een woord kan in meer dan één groep zitten (de ene richting aan het leren, de andere nog nieuw); het telt één keer.
+  const revKeys = keys(review).filter(k => !chosen.has(k));
+  // Nieuwe woorden om en om uit de lijsten, zodat bij "Alles oefenen" geen lijst alles opeist.
+  const perDeck = freshBy.map(keys), freshAll = [];
+  for (let i = 0; perDeck.some(l => i < l.length); i++) for (const l of perDeck) if (i < l.length) freshAll.push(l[i]);
+  const freshKeys = [...new Set(freshAll)].filter(k => !chosen.has(k));
+  const revOnly = revKeys.filter(k => !freshKeys.includes(k));
+  const newN = Math.min(freshKeys.length, Math.max(Math.ceil(slots / 3), slots - revOnly.length));
+  freshKeys.slice(0, newN).forEach(k => chosen.add(k));
+  for (const k of [...revKeys, ...freshKeys]) if (chosen.size < ROUND) chosen.add(k);   // aanvullen tot ROUND
+  const pick = refs => refs.filter(r => chosen.has(wordKey(r)));
+  const fresh = pick(freshBy.flat());
   // Eerst wat nog aan het leren was, daarna herhalingen en nieuwe woorden door elkaar (2 : 1).
-  const queue = shuffle(learn), rev = shuffle(review);
+  const queue = shuffle(pick(learn)), rev = shuffle(pick(review));
   for (let i = 0; rev.length || fresh.length; i++) queue.push((i % 3 === 2 && fresh.length) || !rev.length ? fresh.shift() : rev.shift());
-  session = { target, queue, done: 0, current: null, revealed: false, undo: null, started: Date.now(), seen: new Set(), skipped: new Set(), good: {} };
+  return queue;
+}
+const roundWords = target => new Set(planRound(target).map(wordKey)).size;
+
+function startSession(target, extraWords = 0) {
+  const decks = target === 'all' ? langDecks() : db.decks.filter(d => d.id === target);
+  if (extraWords) addExtra(target, extraWords);
+  else count(target === 'all' ? 'Geoefend: alles (' + LANGS[curLang()].name + ')' : 'Geoefend: ' + deckLabel(decks[0]));
+  session = { target, queue: planRound(target), done: 0, current: null, revealed: false, undo: null, started: Date.now(), seen: new Set(), skipped: new Set(), good: {} };
   nextCard();
 }
 
@@ -383,19 +409,17 @@ function answersLeft(ref) {
   if (st.s === 'relearn') return Math.max(1, o.relearnSteps.length - st.step);
   return 1;
 }
-// Woorden klaar / totaal, en een schatting van de tijd die nog nodig is.
-// Klaar telt alles wat je vandaag in deze lijst(en) oefende, ook in een eerdere ronde van vandaag.
+// Woorden klaar / totaal in deze ronde, en een schatting van de tijd die nog nodig is.
+// Woorden die je verbergt of overslaat tellen niet mee, dus het totaal blijft het aantal van de ronde.
 function roundProgress() {
   const s = session, rest = [s.current, ...s.queue].filter(Boolean);
   const left = new Set(rest.map(wordKey));
-  const ids = new Set((s.target === 'all' ? langDecks() : [getDeck(s.target)].filter(Boolean)).map(d => d.id)), sod = startOfDay(Date.now());
-  const seen = new Set(s.seen);
-  for (const e of db.events) if (e[EV.t] >= sod && ids.has(e[EV.deck]) && e[EV.kind] < 8 && e[EV.grade] !== 6) seen.add(e[EV.deck] + '|' + e[EV.card]);
-  const done = [...seen].filter(k => !left.has(k) && !s.skipped.has(k)).length;
-  const ms = db.events.slice(-200).map(e => e[EV.ms]).filter(x => x > 500).sort((a, b) => a - b);
-  const per = ms.length ? ms[Math.floor(ms.length / 2)] : 8000;   // mediaan van je eigen antwoordtijd
+  const done = [...s.seen].filter(k => !left.has(k) && !s.skipped.has(k)).length;
+  // Gemiddelde antwoordtijd van de laatste antwoorden, lange pauzes afgekapt; plus 10% voor fouten.
+  const ms = db.events.slice(-200).filter(e => e[EV.kind] < 8 && e[EV.grade] <= 4).map(e => e[EV.ms]).filter(x => x > 500).map(x => Math.min(x, 30000));
+  const per = ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : 8000;
   const answers = rest.reduce((n, r) => n + answersLeft(r), 0);
-  return { done, total: done + left.size, mins: Math.max(1, Math.round(answers * per / 60000)) };
+  return { done, total: done + left.size, mins: Math.max(1, Math.round(answers * per * 1.1 / 60000)) };
 }
 // Stipjes voor het huidige woord: hoe vaak je het in deze ronde goed had, en hoe vaak nog nodig.
 function wordDots() {
@@ -447,7 +471,7 @@ function hideCurrent(deck, card, reason) {
   const s = session, ref = s.current;
   const wholeNew = dirsOf(deck).every(d => isNewSt(card.p?.[d]));
   logEvent(deck.id, card.id, ref.dir, reason === 'removed' ? 6 : 5, KIND[card.p?.[ref.dir]?.s || 'new'], Date.now() - s.shownAt);
-  if (reason === 'removed') s.skipped.add(wordKey(ref)); else s.seen.add(wordKey(ref));
+  s.skipped.add(wordKey(ref));
   card.hidden = reason;
   s.undo.hidden = card.id;
   s.queue = s.queue.filter(r => r.card !== card.id);
@@ -487,7 +511,7 @@ function undo() {
   if (u.grade >= 3) s.good[wordKey(u.ref)] = Math.max(0, (s.good[wordKey(u.ref)] || 1) - 1);
   const deck = getDeck(u.ref.deck), card = deck?.cards.find(x => x.id === u.ref.card);
   if (card) {
-    if (u.hidden) delete card.hidden;
+    if (u.hidden) { delete card.hidden; s.skipped.delete(wordKey(u.ref)); }
     else { card.p ||= {}; if (u.old) card.p[u.ref.dir] = u.old; else delete card.p[u.ref.dir]; }
   }
   db.events.length = Math.min(db.events.length, u.events);
@@ -851,7 +875,7 @@ function viewHome() {
     </header>
     <p class="muted">${today.words ? todayText(today) : t('Vandaag nog niet geoefend.')}</p>
     <div class="hero">
-      ${practiceBtn('all', all, newAll, 20, tn(all, 'Alles oefenen ({n} woord)', 'Alles oefenen ({n} woorden)'), 'block')}
+      ${practiceBtn('all', all, newAll, 20, tn(all ? roundWords('all') : 0, 'Alles oefenen ({n} woord)', 'Alles oefenen ({n} woorden)'), 'block')}
     </div>
     <h2>${t('Woordenlijsten')}</h2>
     <div class="list">${rows || `<div class="card"><p>${t('Nog geen lijsten voor {taal}.', { taal: langName(curLang()) })}</p><p class="muted small">${t('Maak een lijst door woorden te plakken, met {taal} links en {nl} rechts.', { taal: langName(curLang()), nl: nlName() })}</p></div>`}</div>
@@ -956,14 +980,18 @@ function viewStudy(target) {
     const mins = Math.round(mine.reduce((n, e) => n + e[EV.ms], 0) / 60000);
     const decks = target === 'all' ? langDecks() : [getDeck(target)].filter(Boolean);
     const moreNew = decks.reduce((n, d) => n + deckCounts(d).newWords, 0);
-    const moreN = (target === 'all' ? 20 : optsOf(decks[0]).newWords) || 20;   // je eigen tempo
+    const moreN = (target === 'all' ? ROUND : optsOf(decks[0]).newWords) || ROUND;   // je eigen tempo
+    const nextN = roundWords(target);   // woorden die nu nog klaarstaan voor een volgende ronde
+    const more = nextN
+      ? `<button class="btn primary block" data-act="round" data-id="${esc(target)}" data-count="Nog een ronde" style="margin-top:12px">${tn(nextN, 'Nog een ronde ({n} woord)', 'Nog een ronde ({n} woorden)')}</button>`
+      : moreNew ? `<p class="muted">${tn(moreNew, 'Er is nog {n} nieuw woord over.', 'Er zijn nog {n} nieuwe woorden over.')}</p>
+        <button class="btn primary block" data-act="extra" data-id="${esc(target)}" data-n="${moreN}" data-count="Doorgaan met nieuwe woorden" style="margin-top:12px">${tn(Math.min(moreN, moreNew), 'Doorgaan met {n} nieuw woord', 'Doorgaan met {n} nieuwe woorden')}</button>` : '';
     return `${back}<div class="done">
       <div class="big">🎉</div>
       <h1>${mine.length ? LANGS[curLang()].bravo : t('Niets te doen')}</h1>
       <p class="muted">${mine.length ? tn(mw.words, '{n} woord geoefend, {c} meteen goed.', '{n} woorden geoefend, {c} meteen goed.', { c: mw.clean }) + (mins ? ' ' + tn(mins, 'In {n} minuut.', 'In {n} minuten.') : '') : t('Er staat nu niets klaar.')}</p>
-      ${moreNew ? `<p class="muted">${tn(moreNew, 'Er is nog {n} nieuw woord over.', 'Er zijn nog {n} nieuwe woorden over.')}</p>
-        <button class="btn primary block" data-act="extra" data-id="${esc(target)}" data-n="${moreN}" data-count="Doorgaan met nieuwe woorden" style="margin-top:12px">${tn(Math.min(moreN, moreNew), 'Doorgaan met {n} nieuw woord', 'Doorgaan met {n} nieuwe woorden')}</button>` : ''}
-      <button class="btn ${moreNew ? '' : 'primary'} block" data-go="#/" style="margin-top:12px">${t('Naar het overzicht')}</button></div>`;
+      ${more}
+      <button class="btn ${more ? '' : 'primary'} block" data-go="#/" style="margin-top:12px">${t('Naar het overzicht')}</button></div>`;
   }
   const { deck, card } = findRef(s.current);
   if (!card) { nextCard(); return viewStudy(target); }
@@ -1724,6 +1752,7 @@ document.addEventListener('click', e => {
     case 'skip-word': skipCurrent(); break;
     case 'remove-word': if (route().name === 'study') removeCurrent(); else removeFree(); break;
     case 'free-restart': startFree(free.deck); render(); break;
+    case 'round': startSession(el.dataset.id); render(); break;
     case 'extra': {
       const n = Number(el.dataset.n) || 20;
       if (route().name === 'study') { startSession(el.dataset.id, n); render(); }

@@ -83,6 +83,8 @@ window.UI_TEXT = {
     'In {n} minuten.': 'En {n} minutos.',
     'Er is nog {n} nieuw woord over.': 'Queda {n} palabra nueva.',
     'Er zijn nog {n} nieuwe woorden over.': 'Quedan {n} palabras nuevas.',
+    'Nog een ronde ({n} woord)': 'Otra ronda ({n} palabra)',
+    'Nog een ronde ({n} woorden)': 'Otra ronda ({n} palabras)',
     'Doorgaan met {n} nieuw woord': 'Seguir con {n} palabra nueva',
     'Doorgaan met {n} nieuwe woorden': 'Seguir con {n} palabras nuevas',
     'Nog {n} nieuw woord': '{n} palabra nueva más',
