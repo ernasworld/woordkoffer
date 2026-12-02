@@ -1,6 +1,7 @@
 # Woordkoffer 1.1.6
 
 Pak je woorden in voor op reis. Woordkoffer is een flashcard-app om de woorden van een taal te leren, met herhaling op het juiste moment.
+
 Het is een web-app (PWA): hij werkt in de browser op Android en iPhone, je kunt hem als app op je beginscherm zetten en hij werkt offline.
 
 Te gebruiken op **https://woordkoffer.wijgaanopreisennemenmee.nl**.
