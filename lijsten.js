@@ -389,4 +389,40 @@ window.STARTER_LISTS = [
       ['la hoja', 'het blad (van een boom) / het vel papier'], ['la lengua', 'de taal / de tong'], ['la llama', 'de vlam / de lama'], ['el ratón', 'de muis (dier) / de computermuis'],
     ],
   },
+  {
+    key: 'karakter', lang: 'es', off: true, name: 'Karakter en gevoelens',
+    // Eigenschappen, stemmingen en reacties (thema's uit de lessen over gevoelens en persoonlijkheid; woordkeuze zelf, deels aangevuld met gangbare B1-woorden). Notitie: vrouwelijke vorm waar die afwijkt; ser = blijvend karakter, estar = tijdelijke stemming. Nederlandse vertalingen door Claude.
+    words: [
+      ['simpático', 'aardig, sympathiek', 'vrouwelijk: simpática'], ['amable', 'vriendelijk', 'ser amable'], ['generoso', 'vrijgevig, royaal', 'vrouwelijk: generosa'], ['sincero', 'oprecht', 'vrouwelijk: sincera'],
+      ['paciente', 'geduldig'], ['valiente', 'dapper'], ['trabajador', 'hardwerkend', 'vrouwelijk: trabajadora'], ['tímido', 'verlegen', 'vrouwelijk: tímida'],
+      ['egoísta', 'egoïstisch', 'zelfde vorm voor man en vrouw'], ['perezoso', 'lui', 'vrouwelijk: perezosa; zelfstandig naamwoord: la pereza = luiheid'], ['cabezota', 'koppig', 'informeel; zelfde vorm voor man en vrouw'], ['tacaño', 'gierig', 'vrouwelijk: tacaña'],
+      ['mentiroso', 'leugenachtig; leugenaar', 'vrouwelijk: mentirosa'], ['maleducado', 'onbeleefd', 'vrouwelijk: maleducada'], ['soberbio', 'arrogant', 'vrouwelijk: soberbia'], ['orgulloso', 'trots', 'vrouwelijk: orgullosa; ook: hooghartig'],
+      ['envidioso', 'afgunstig', 'vrouwelijk: envidiosa; zelfstandig naamwoord: la envidia = afgunst'], ['celoso', 'jaloers (in een relatie)', 'vrouwelijk: celosa; tener celos = jaloers zijn'],
+      ['alegre', 'vrolijk'], ['contento', 'blij, tevreden', 'vrouwelijk: contenta; estar contento'], ['triste', 'verdrietig'], ['enfadado', 'boos', 'vrouwelijk: enfadada; Latijns-Amerika: enojado'],
+      ['nervioso', 'zenuwachtig', 'vrouwelijk: nerviosa'], ['preocupado', 'bezorgd', 'vrouwelijk: preocupada'], ['estresado', 'gestrest', 'vrouwelijk: estresada'], ['agobiado', 'overspannen, opgejaagd', 'vrouwelijk: agobiada'],
+      ['aburrido', 'saai (ser) / verveeld (estar)', 'vrouwelijk: aburrida'], ['sorprendido', 'verrast', 'vrouwelijk: sorprendida'], ['asustado', 'bang, geschrokken', 'vrouwelijk: asustada'], ['avergonzado', 'beschaamd', 'vrouwelijk: avergonzada; la vergüenza = schaamte'],
+      ['decepcionado', 'teleurgesteld', 'vrouwelijk: decepcionada'], ['ilusionado', 'enthousiast, vol verwachting', 'vrouwelijk: ilusionada'], ['harto', 'beu, het zat', 'vrouwelijk: harta; estar harto de'], ['emocionado', 'ontroerd, opgewonden', 'vrouwelijk: emocionada'],
+      ['la ira', 'de woede'], ['el miedo', 'de angst', 'tener miedo de = bang zijn voor'], ['la confianza', 'het vertrouwen', 'tener confianza en'], ['la alegría', 'de vreugde'],
+      ['sentirse', 'zich voelen', 'Me siento bien.'], ['enfadarse', 'boos worden', 'Latijns-Amerika: enojarse'], ['llorar', 'huilen'], ['quejarse', 'klagen', 'quejarse de'],
+      ['caer bien', 'sympathiek vinden', 'Me cae bien = ik vind hem/haar aardig'], ['caer mal', 'onsympathiek vinden', 'Me cae mal = ik mag hem/haar niet'], ['llevarse bien con', 'goed overweg kunnen met'], ['echar de menos', 'missen', 'Latijns-Amerika: extrañar'],
+    ],
+  },
+  {
+    key: 'debat', lang: 'es', off: true, name: 'Debat en mening',
+    // Woorden en korte zinsbegin voor een mening, instemming, bezwaar en argumenten (thema's uit de lessen over a favor o en contra en opinión; woordkeuze zelf, grotendeels aangevuld met gangbare B1-uitdrukkingen). Nederlandse vertalingen door Claude.
+    words: [
+      ['En mi opinión…', 'Naar mijn mening…'], ['Desde mi punto de vista…', 'Vanuit mijn gezichtspunt…'], ['Creo que…', 'Ik geloof dat…', '+ indicativo'], ['Pienso que…', 'Ik denk dat…', '+ indicativo'],
+      ['Me parece que…', 'Ik vind dat…', '+ indicativo'], ['Me parece bien que…', 'Ik vind het goed dat…', '+ subjuntivo'], ['Me parece mal que…', 'Ik vind het niet goed dat…', '+ subjuntivo'], ['¿Tú qué opinas?', 'Wat vind jij ervan?'],
+      ['Lo que quiero decir es que…', 'Wat ik wil zeggen is dat…'], ['Estoy a favor de…', 'Ik ben voor…'], ['Estoy en contra de…', 'Ik ben tegen…'], ['Estoy de acuerdo', 'Ik ben het eens'],
+      ['No estoy de acuerdo', 'Ik ben het er niet mee eens'], ['Tienes razón', 'Je hebt gelijk'], ['Te equivocas', 'Je vergist je'], ['Exacto', 'Precies'],
+      ['Depende', 'Het hangt ervan af'], ['Hasta cierto punto', 'Tot op zekere hoogte'], ['en parte', 'gedeeltelijk'],
+      ['Sin duda', 'Zonder twijfel'], ['En realidad', 'Eigenlijk, in werkelijkheid'], ['En cuanto a…', 'Wat betreft…'], ['la opinión', 'de mening'],
+      ['el punto de vista', 'het standpunt, het gezichtspunt'], ['la postura', 'het standpunt, de houding', 'ook: la posición'], ['el argumento', 'het argument'], ['la cuestión', 'de kwestie, het vraagstuk'],
+      ['polémico', 'omstreden', 'vrouwelijk: polémica'], ['la ventaja', 'het voordeel'], ['la desventaja', 'het nadeel'], ['el inconveniente', 'het bezwaar, het nadeel'],
+      ['a favor / en contra', 'voor / tegen', 'los pros y los contras = de voors en tegens'], ['el prejuicio', 'het vooroordeel'], ['opinar', 'vinden, een mening hebben'], ['defender', 'verdedigen'],
+      ['apoyar', 'steunen'], ['criticar', 'bekritiseren'], ['rechazar', 'afwijzen'], ['convencer', 'overtuigen', 'ik: convenzo'],
+      ['discutir', 'discussiëren, ruziën', 'toon bepaalt: vriendelijk of fel'], ['demostrar', 'aantonen, bewijzen'], ['plantear', 'naar voren brengen, opperen'],
+      ['estar convencido de', 'overtuigd zijn van', 'vrouwelijk: convencida'], ['dudar', 'twijfelen'],
+    ],
+  },
 ];

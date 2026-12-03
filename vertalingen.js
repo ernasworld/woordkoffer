@@ -202,6 +202,8 @@ window.UI_TEXT = {
     'Vervoegingen: subjuntivo en condicional': 'Conjugaciones: subjuntivo y condicional',
     'Geslacht: uitzonderingen': 'Género: excepciones',
     'Verwarrende woorden': 'Palabras confusas',
+    'Karakter en gevoelens': 'Carácter y sentimientos',
+    'Debat en mening': 'Debate y opinión',
 
     // Instellingen
     // Nederlandse vertalingen door Claude
