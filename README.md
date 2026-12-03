@@ -1,4 +1,4 @@
-# Woordkoffer 1.1.6
+# Woordkoffer 1.1.7
 
 Pak je woorden in voor op reis. Woordkoffer is een flashcard-app om de woorden van een taal te leren, met herhaling op het juiste moment.
 
@@ -8,14 +8,13 @@ Te gebruiken op **https://woordkoffer.wijgaanopreisennemenmee.nl**.
 
 ## Wat erin zit
 - **Talen:** Spaans, Italiaans, Frans, Portugees, Duits, Engels en Zweeds, te kiezen bovenaan. Per taal eigen lijsten en de juiste stem.
-- **Kant-en-klare lijsten (Spaans):** werkwoorden (top 100), bijwoorden, de auto (binnen en buiten), dieren, kleding, gereedschap, lichaamsdelen en iemand beschrijven (uiterlijk).
+- **Kant-en-klare lijsten (Spaans):** werkwoorden (top 100), bijwoorden, de auto (binnen en buiten), dieren, kleding, gereedschap, lichaamsdelen en iemand beschrijven (uiterlijk). Zes lijsten staan standaard uit en zijn aan te zetten bij Kant-en-klare lijsten: Organen en gezondheid, Verbindingswoorden, Subjuntivo: zinsbegin, Vervoegingen: subjuntivo en condicional, Geslacht: uitzonderingen en Verwarrende woorden.
 - **Kant-en-klare lijsten (Zweeds):** dezelfde acht onderwerpen, met en/ett bij de zelfstandige naamwoorden.
 - **Lijsten aan- en uitzetten:** bij Kant-en-klare lijsten. Uitzetten haalt een lijst uit je overzicht; je voortgang blijft bewaard. Een lijst die aanstaat is je eigen kopie die je kunt aanpassen.
 - **Eigen lijsten:** woorden plakken (`el perro – de hond`, één per regel) of een .txt/.csv kiezen.
 - **Herhaalschema** zoals bij Anki (SM-2), met de knoppen Opnieuw, Moeilijk, Goed en Makkelijk.
 - **Beide richtingen:** elk nieuw woord komt eerst als taal → Nederlands en een paar kaarten later als Nederlands → taal.
-- **Rondes van 20 woorden:** elke oefenronde heeft maximaal 20 woorden: eerst wat je nog aan het leren bent, de rest ongeveer 2 herhalingen op 1 nieuw woord. Wat niet past, komt in een volgende ronde ("Nog een ronde"). De tijdsschatting gebruikt je gemiddelde antwoordtijd.
-- **Tempo per lijst:** Weinig (10), Normaal (20) of Veel (40) nieuwe woorden per dag, of een eigen aantal. Ga je dezelfde dag verder, dan ga je door met dezelfde woorden; de volgende dag komen er nieuwe bij. Ben je klaar en wil je verder, dan krijg je met één tik een nieuwe portie.
+- **Woorden per ronde:** in de instellingen stel je in hoeveel woorden een ronde heeft (standaard 20, van 5 tot 100). Zoveel woorden heeft een ronde: eerst wat je nog aan het leren bent, daarna ongeveer 2 herhalingen op 1 nieuw woord. Wil je meer nieuwe woorden, doe dan nog een ronde. De tijdsschatting gebruikt je gemiddelde antwoordtijd.
 - **Terugkomen in kaarten:** tijdens het oefenen komt een woord dat je aan het leren bent terug na 8 (Opnieuw), 14 (Moeilijk) of 25 (Goed) andere kaarten, hoe snel je ook bent. Daarna gaat het om dagen.
 - **Alles in woorden:** de app telt unieke woorden, niet kaarten. Per lijst: geleerd · mee bezig · nieuw. Geleerd = in beide richtingen twee keer achter elkaar goed.
 - **Voortgang tijdens het oefenen:** "X van Y woorden klaar" met de geschatte tijd, en stipjes per woord (hoe vaak goed, hoe vaak nog nodig). Met **Overslaan** komt een woord de volgende keer terug.

@@ -296,4 +296,97 @@ window.STARTER_LISTS = [
       ['estar guapo', 'er goed uitzien (nu)', 'ser guapo = knap zijn'], ['tener buen aspecto', 'er goed uitzien'],
     ],
   },
+  {
+    key: 'organen', lang: 'es', off: true, name: 'Organen en gezondheid',
+    // Woordenlijst uit de Spaanse les (organen, wat ze doen, klachten en de dokter). Vertalingen zoals in de les.
+    words: [
+      ['el cerebro', 'de hersenen'], ['la tráquea', 'de luchtpijp'], ['los pulmones', 'de longen'], ['el hígado', 'de lever'], ['los riñones', 'de nieren'],
+      ['el corazón', 'het hart'], ['el estómago', 'de maag'], ['los intestinos', 'de darmen'], ['el intestino delgado', 'de dunne darm'], ['el intestino grueso', 'de dikke darm'],
+      ['la vejiga', 'de blaas'], ['el esófago', 'de slokdarm'], ['la garganta', 'de keel'], ['el pecho', 'de borst (borstkas)'], ['la cabeza', 'het hoofd'],
+      ['la sangre', 'het bloed'], ['la vena', 'de ader'], ['la arteria', 'de slagader'], ['el oxígeno', 'de zuurstof'], ['el dióxido de carbono', 'de koolstofdioxide'],
+      ['la orina', 'de urine'], ['los desechos', 'de afvalstoffen'], ['los nutrientes', 'de voedingsstoffen'], ['la grasa', 'het vet'], ['la sustancia tóxica', 'de giftige stof'],
+      ['los jugos gástricos', 'de maagsappen'], ['la digestión', 'de spijsvertering'], ['la fibra', 'de vezels'], ['el alimento', 'het voedingsmiddel'], ['el zumo', 'het (vruchten)sap'],
+      ['la judía', 'de boon', 'ook: la alubia'], ['el órgano', 'het orgaan'], ['la función', 'de functie'],
+      ['controlar', 'besturen, controleren'], ['pensar', 'denken'], ['recordar', '(zich) herinneren'], ['sentir', 'voelen'], ['respirar', 'ademen'],
+      ['respirar hondo', 'diep ademhalen'], ['bombear', 'pompen'], ['filtrar', 'filteren'], ['digerir', 'verteren'], ['absorber', 'opnemen, absorberen'],
+      ['expulsar', 'uitstoten'], ['eliminar', 'verwijderen, afvoeren'], ['limpiar', 'schoonmaken, reinigen'], ['guardar', 'bewaren'], ['almacenar', 'opslaan'],
+      ['latir', 'kloppen (hart)'], ['el latido', 'de hartslag'], ['doler', 'pijn doen'], ['el dolor', 'de pijn'], ['tener ganas de vomitar', 'misselijk zijn'],
+      ['en mal estado', 'bedorven'], ['la tos', 'de hoest'], ['la fiebre', 'de koorts'], ['la tensión arterial', 'de bloeddruk'], ['tomar la tensión', 'de bloeddruk meten'],
+      ['la consulta del médico', 'de huisartsenpraktijk, het spreekuur'], ['el médico', 'de arts', 'vrouw: la doctora'], ['la enfermera', 'de verpleegster'], ['el paciente', 'de patiënt'],
+      ['saludable', 'gezond'], ['perjudicial', 'schadelijk'], ['fumar', 'roken'], ['lleno', 'vol', 'vrouwelijk: llena'], ['cuidar', 'zorgen voor'], ['ponerse nervioso', 'zenuwachtig worden'],
+    ],
+  },
+  {
+    key: 'verbindingswoorden', lang: 'es', off: true, name: 'Verbindingswoorden',
+    // Woorden die zinnen en ideeën aan elkaar knopen (uit de lessen over conectores, pero en sino). Nederlandse vertalingen door Claude.
+    words: [
+      ['pero', 'maar', 'voegt een tegenstelling toe: Es pequeño, pero bonito.'], ['sin embargo', 'echter, toch'], ['sino', 'maar (juist)', 'verbetert een ontkenning: No es azul, sino verde.'], ['sino que', 'maar (+ vervoegd werkwoord)', 'No trabajo, sino que estudio.'],
+      ['también', 'ook'], ['además', 'bovendien'], ['por eso', 'daarom'], ['así que', 'dus'],
+      ['es decir', 'dat wil zeggen'], ['por ejemplo', 'bijvoorbeeld'], ['esta idea es importante porque', 'dit idee is belangrijk omdat', 'om iets te benadrukken'], ['para empezar', 'om te beginnen'],
+      ['por un lado', 'aan de ene kant'], ['por el otro lado', 'aan de andere kant', 'ook: por otro lado'], ['para terminar', 'tot slot'], ['en resumen', 'samenvattend, kortom'],
+    ],
+  },
+  {
+    key: 'subjuntivo-zinsbegin', lang: 'es', off: true, name: 'Subjuntivo: zinsbegin',
+    // Uitdrukkingen die een subjuntivo vragen (volgens de lessen over de subjuntivo). Nederlandse vertalingen door Claude.
+    words: [
+      ['Es importante que…', 'Het is belangrijk dat…', '+ subjuntivo'], ['Es bueno que…', 'Het is goed dat…'], ['Es malo que…', 'Het is slecht dat…'],
+      ['Es mejor que…', 'Het is beter dat…'], ['Es necesario que…', 'Het is nodig dat…'], ['Es obligatorio que…', 'Het is verplicht dat…'],
+      ['Es posible que…', 'Het is mogelijk dat…'], ['Puede ser que…', 'Het kan zijn dat…'], ['Es raro que…', 'Het is vreemd dat…'], ['Es lógico que…', 'Het is logisch dat…'],
+      ['Me gusta que…', 'Ik vind het fijn dat…'], ['Me encanta que…', 'Ik vind het geweldig dat…'], ['Me molesta que…', 'Het stoort me dat…'],
+      ['Me sorprende que…', 'Het verbaast me dat…'], ['Me alegra que…', 'Ik ben blij dat…'],
+      ['Quiero que…', 'Ik wil dat…'], ['Espero que…', 'Ik hoop dat…'], ['Prefiero que…', 'Ik heb liever dat…'], ['Te pido que…', 'Ik vraag je dat…'], ['Necesito que…', 'Ik heb er behoefte aan dat…'],
+      ['No creo que…', 'Ik geloof niet dat…', 'bij twijfel of ontkenning'], ['No es verdad que…', 'Het is niet waar dat…'],
+      ['Para que…', 'Zodat…', 'doel: Te llamo para que vengas.'], ['Cuando…', 'Als, wanneer (in de toekomst)', 'Cuando llegues, llámame.'],
+      ['Busco algo que…', 'Ik zoek iets dat…', 'iets dat misschien niet bestaat'], ['No hay nadie que…', 'Er is niemand die…'],
+      ['Tal vez…', 'Misschien…'], ['Quizás…', 'Misschien…'], ['Ojalá…', 'Hopelijk…, ik hoop dat…', 'Ojalá llegue pronto.'],
+    ],
+  },
+  {
+    key: 'vervoegingen', lang: 'es', off: true, name: 'Vervoegingen: subjuntivo en condicional',
+    // Onregelmatige vormen uit de lessen: presente de subjuntivo (ik-vorm) en condicional simple (ik-vorm, behalve habría, me gustaría en me encantaría: dat zijn 3e persoon enkelvoud). Nederlandse vertalingen door Claude.
+    words: [
+      ['que yo quepa', 'dat ik erin pas (caber, subjuntivo)'], ['yo cabría', 'ik zou erin passen (caber, condicional)'], ['que yo conozca', 'dat ik ken (conocer, subjuntivo)'], ['que yo diga', 'dat ik zeg (decir, subjuntivo)'],
+      ['yo diría', 'ik zou zeggen (decir, condicional)'], ['que yo duerma', 'dat ik slaap (dormir, subjuntivo)', 'nosotros: durmamos'], ['me encantaría', 'ik zou het geweldig vinden'], ['que yo esté', 'dat ik ben (estar, subjuntivo)'],
+      ['me gustaría', 'ik zou graag willen, het zou me bevallen'], ['habría', 'er zou zijn (haber, condicional)'], ['yo haría', 'ik zou doen, maken (hacer, condicional)'], ['que yo vaya', 'dat ik ga (ir, subjuntivo)'],
+      ['que yo pueda', 'dat ik kan (poder, subjuntivo)', 'nosotros: podamos'], ['yo podría', 'ik zou kunnen (poder, condicional)'], ['que yo quiera', 'dat ik wil (querer, subjuntivo)'], ['yo querría', 'ik zou willen (querer, condicional)'],
+      ['que yo sepa', 'dat ik weet (saber, subjuntivo)'], ['yo sabría', 'ik zou weten (saber, condicional)'], ['que yo salga', 'dat ik uitga, vertrek (salir, subjuntivo)'], ['que yo sienta', 'dat ik voel (sentir, subjuntivo)', 'nosotros: sintamos'],
+      ['que yo sea', 'dat ik ben (ser, subjuntivo)'], ['que yo tenga', 'dat ik heb (tener, subjuntivo)'], ['yo tendría', 'ik zou hebben (tener, condicional)'], ['que yo valga', 'dat ik waard ben (valer, subjuntivo)'],
+      ['que yo venga', 'dat ik kom (venir, subjuntivo)'], ['que yo vea', 'dat ik zie (ver, subjuntivo)'],
+    ],
+  },
+  {
+    key: 'geslacht', lang: 'es', off: true, name: 'Geslacht: uitzonderingen',
+    // Woorden waarvan het geslacht niet volgt uit de uitgang, en vrouwelijke vormen (uit de les over mannelijk en vrouwelijk). Nederlandse vertalingen door Claude.
+    words: [
+      ['el agua', 'het water', 'vrouwelijk, maar el in het enkelvoud: el agua fría, las aguas'], ['el clima', 'het klimaat', 'woorden op -ma zijn vaak mannelijk'], ['el cometa', 'de komeet', 'woorden op -ta zijn soms mannelijk'], ['el día', 'de dag', 'mannelijk, ondanks -a'],
+      ['el diploma', 'het diploma'], ['el fonema', 'de klank (foneem)'], ['el mapa', 'de kaart (landkaart)'], ['el planeta', 'de planeet'],
+      ['el problema', 'het probleem', 'woorden op -ma zijn vaak mannelijk'], ['el programa', 'het programma'], ['el sofá', 'de bank (sofa)', 'mannelijk, ondanks -a'], ['el teorema', 'de stelling'],
+      ['la clase', 'de les, de klas', 'vrouwelijk, ondanks -e'], ['la gente', 'de mensen', 'vrouwelijk, ondanks -e; enkelvoud'], ['la nieve', 'de sneeuw', 'vrouwelijk, ondanks -e'], ['la noche', 'de nacht, de avond', 'vrouwelijk, ondanks -e'],
+      ['la parte', 'het deel', 'vrouwelijk, ondanks -e'],
+      ['la serie', 'de serie', 'woorden op -ie zijn vaak vrouwelijk'], ['la superficie', 'het oppervlak'],
+      ['la cárcel', 'de gevangenis', 'vrouwelijk, ondanks -l'], ['la piel', 'de huid', 'vrouwelijk, ondanks -l'],
+      ['el camión', 'de vrachtwagen', 'mannelijk, ondanks -ión'], ['la canción', 'het lied', 'regel: -ión is vrouwelijk'], ['el corazón', 'het hart', 'mannelijk, ondanks -ón'], ['la estación', 'het station, het seizoen', 'regel: -ión is vrouwelijk'],
+      ['la imagen', 'het beeld', 'vrouwelijk, ondanks -n'], ['la razón', 'de reden, het gelijk', 'meestal vrouwelijk op -ón'],
+      ['la foto', 'de foto', 'vrouwelijk, ondanks -o (afkorting van fotografía)'], ['la mano', 'de hand', 'vrouwelijk, ondanks -o'],
+      ['la crisis', 'de crisis', 'woorden op -is zijn vaak vrouwelijk'], ['el paraguas', 'de paraplu', 'mannelijk, ondanks de -a: ook los paraguas'],
+      ['la costumbre', 'de gewoonte', 'woorden op -umbre zijn vrouwelijk'],
+      ['el/la aprendiz', 'de leerling, de stagiair(e)', 'mannelijk en vrouwelijk met dezelfde vorm'], ['el lápiz', 'het potlood', 'mannelijk, ondanks -z'],
+      ['el actor / la actriz', 'de acteur / de actrice'], ['el barón / la baronesa', 'de baron / de barones'], ['el conde / la condesa', 'de graaf / de gravin'], ['el duque / la duquesa', 'de hertog / de hertogin'],
+      ['el emperador / la emperatriz', 'de keizer / de keizerin'], ['el héroe / la heroína', 'de held / de heldin'], ['el monje / la monja', 'de monnik / de non'], ['el poeta / la poetisa', 'de dichter / de dichteres'],
+      ['el príncipe / la princesa', 'de prins / de prinses'], ['el rey / la reina', 'de koning / de koningin'],
+      ['el/la rehén', 'de gijzelaar', 'alleen het lidwoord verschilt'], ['el/la testigo', 'de getuige', 'alleen het lidwoord verschilt'], ['el/la turista', 'de toerist(e)', 'alleen het lidwoord verschilt'],
+    ],
+  },
+  {
+    key: 'verwarrend', lang: 'es', off: true, name: 'Verwarrende woorden',
+    // Woorden met meer dan één betekenis en woorden die je gemakkelijk verwisselt (uit de lessen). Nederlandse vertalingen door Claude.
+    words: [
+      ['hay', 'er is, er zijn', 'van haber: Hay un problema.'], ['ahí', 'daar', 'Ahí está.'], ['ay', 'ach, au', 'uitroep'],
+      ['decir', 'zeggen', 'je mening of boodschap zeggen'], ['¡No me digas!', 'Echt waar?! Zeg het niet!', 'verbazing of interesse'], ['¿Qué me dices?', 'Wat zeg je me nou?', 'verbazing of interesse'], ['hablar', 'praten, spreken', 'ook: met iemand praten'],
+      ['contar', 'tellen / vertellen', 'contar hasta tres = tot drie tellen; ook: een verhaal vertellen'], ['poner', 'zetten, leggen, aanzetten', 'ik: pongo'], ['ponerse', 'aandoen (kleding); worden', 'Me pongo una camiseta. Se pone roja.'],
+      ['el banco', 'de bank (geld) / het bankje'], ['la carta', 'de brief / de speelkaart', 'ook: de menukaart in een restaurant'], ['la copa', 'het glas (met voet) / de beker (prijs)'], ['la estrella', 'de ster / de zeester', 'zeester: estrella de mar'],
+      ['la hoja', 'het blad (van een boom) / het vel papier'], ['la lengua', 'de taal / de tong'], ['la llama', 'de vlam / de lama'], ['el ratón', 'de muis (dier) / de computermuis'],
+    ],
+  },
 ];

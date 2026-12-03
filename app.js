@@ -56,15 +56,8 @@ const deckName = d => {
   return s && s.name === d.name ? t(d.name) : d.name;
 };
 
-// Tempo per lijst: hoeveel nieuwe woorden per dag (elk woord komt in beide richtingen).
 // De groeifactoren zijn de standaardwaarden van Anki.
-const PRESETS = {
-  weinig: { label: 'Weinig', newWords: 10, maxReviews: 200 },
-  normaal: { label: 'Normaal', newWords: 20, maxReviews: 400 },
-  veel: { label: 'Veel', newWords: 40, maxReviews: 800 },
-};
 const DEFAULT_OPTS = {
-  preset: 'normaal', newWords: 20, maxReviews: 400,
   learnSteps: [8, 25],   // na zoveel kaarten komt een nieuw woord terug (Opnieuw, daarna Goed)
   relearnSteps: [10],    // na zoveel kaarten komt een vergeten woord terug
   gradIvl: 1,            // dagen na "Goed" op een nieuwe kaart
@@ -93,7 +86,7 @@ function toast(msg, ms = 2200) {
 }
 
 // ---------- Opslag ----------
-const APP_VERSION = '1.1.6';
+const APP_VERSION = '1.1.7';
 // Instellingen van de maker. Leeg = staat uit.
 const MAKER = 'ernasworld';
 const SOURCE_URL = 'https://github.com/ernasworld/woordkoffer';
@@ -101,13 +94,20 @@ const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSctxD9dJ6HfMhewnE
 const GOATCOUNTER = 'woordkoffer';    // code bij GoatCounter: telt anoniem welke talen, schermen en knoppen worden gebruikt
 const STORE_KEY = 'woordkoffer';
 const DATA_VERSION = 2;
+// Woorden per ronde: geheel getal van 5 tot en met 100, anders 20.
+const ROUND_MIN = 5, ROUND_MAX = 100, ROUND_DEFAULT = 20;
+// Niet-numeriek, leeg, null of NaN geeft de standaard; elk ander getal wordt afgerond en begrensd tot ROUND_MIN..ROUND_MAX.
+const clampRound = v => {
+  const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
+  return Number.isFinite(n) ? Math.max(ROUND_MIN, Math.min(ROUND_MAX, Math.round(n))) : ROUND_DEFAULT;
+};
 const STARTERS = window.STARTER_LISTS || [];
 function starterDeck(s) {
   return { id: uid(), name: s.name, starter: s.key, lang: s.lang || 'es', dir: 'both', created: Date.now(), opts: {},
     cards: s.words.map(([term, nl, note]) => ({ id: uid(), term, nl, note: note || '', p: {} })) };
 }
 function freshDb() {
-  return { version: DATA_VERSION, settings: { autoSpeak: true, rate: 0.9, lang: 'es', theme: 'auto' }, decks: STARTERS.map(starterDeck), events: [] };
+  return { version: DATA_VERSION, settings: { autoSpeak: true, rate: 0.9, lang: 'es', theme: 'auto', roundSize: 20 }, decks: STARTERS.filter(s => !s.off).map(starterDeck), events: [] };
 }
 // Controleert opgeslagen gegevens en vult ontbrekende onderdelen aan. Gegevens van vóór versie 1.0 (versie 1)
 // worden niet gelezen. Verandert de opbouw later, zet oudere gegevens dan hier om naar de nieuwe DATA_VERSION.
@@ -119,6 +119,7 @@ function normalize(d) {
   // Alleen bekende waarden doorlaten: een back-up of kopie komt van buiten de app en kan aangepast zijn.
   if (!LANGS[d.settings.lang]) d.settings.lang = 'es';
   if (!['auto', 'light', 'dark'].includes(d.settings.theme)) d.settings.theme = 'auto';
+  d.settings.roundSize = clampRound(d.settings.roundSize);
   d.decks = d.decks.filter(deck => deck && Array.isArray(deck.cards));
   for (const deck of d.decks) {
     deck.id = String(deck.id || uid()); deck.name = String(deck.name ?? '');
@@ -269,35 +270,18 @@ function fmtWait(st) {
   return t('{n} jaar', { n: (d / 365).toFixed(1).replace('.0', '').replace('.', loc() === 'nl-NL' || loc() === 'es-ES' ? ',' : '.') });
 }
 
-// ---------- Nieuwe woorden per dag ----------
-// Per lijst krijg je per dag een vast aantal nieuwe woorden. Stop je halverwege en ga je dezelfde dag verder,
-// dan ga je door met dezelfde woorden; de volgende dag komen er nieuwe bij. Wat je vandaag begon, volgt uit de
-// vastgelegde antwoorden: een woord dat vandaag voor het eerst beantwoord is (niet met Ken ik al of Weg).
-function newStartedToday(deck) {
-  const sod = startOfDay(Date.now()), first = new Map();
-  for (const e of db.events) {
-    if (e[EV.deck] !== deck.id || e[EV.grade] > 4 || e[EV.kind] >= 8) continue;
-    if (!first.has(e[EV.card])) first.set(e[EV.card], e[EV.t]);
-  }
-  let n = 0;
-  for (const tm of first.values()) if (tm >= sod) n++;
-  return n;
-}
-// Ben je klaar en wil je verder, dan komen er extra nieuwe woorden bij voor vandaag (deck.extra).
-const extraToday = deck => deck.extra?.day === dayKey() ? deck.extra.n : 0;
-const newLeftToday = deck => Math.max(0, optsOf(deck).newWords + extraToday(deck) - newStartedToday(deck));
-
-// Nieuwe kaarten voor vandaag. Elk nieuw woord komt in beide richtingen: eerst taal → Nederlands,
+// ---------- Nieuwe woorden ----------
+// Nieuwe kaarten, in lijstvolgorde (hoeveel er in een ronde komen, bepaalt planRound). Elk nieuw woord komt in beide richtingen: eerst taal → Nederlands,
 // en een paar kaarten later Nederlands → taal. Een richting die nog openstaat van een eerder woord kost geen nieuw woord.
 const LAG = 2;
-function planNew(deck, limit = newLeftToday(deck)) {
+function planNew(deck) {
   const dirs = dirsOf(deck), whole = [], out = [];
   for (const c of activeCards(deck)) {
     const open = dirs.filter(d => isNewSt(c.p?.[d]));
     if (open.length === dirs.length) whole.push(c);
     else for (const d of open) out.push({ deck: deck.id, card: c.id, dir: d });
   }
-  const words = whole.slice(0, limit);
+  const words = whole;
   const first = words.map(c => ({ deck: deck.id, card: c.id, dir: dirs[0] }));
   if (dirs.length === 1) return out.concat(first);
   const second = words.map(c => ({ deck: deck.id, card: c.id, dir: dirs[1] }));
@@ -320,7 +304,7 @@ function deckCounts(deck, now = Date.now()) {
     }
     if (allNew) newWords++;
   }
-  return { nw: planNew(deck).length, lrn, rev: Math.min(rev, optsOf(deck).maxReviews), newWords };
+  return { nw: planNew(deck).length, lrn, rev, newWords };
 }
 
 // ---------- Oefenen (met herhaalschema) ----------
@@ -333,49 +317,59 @@ function findRef(ref) {
 }
 function stateOf(ref) { return findRef(ref).card?.p?.[ref.dir] || { s: 'new' }; }
 
-// Extra nieuwe woorden voor vandaag ("Nog 20 nieuwe woorden"). Bij "alles oefenen" verdeeld over de lijsten
-// die nog nieuwe woorden hebben, samen precies n.
-function addExtra(target, n) {
-  const decks = (target === 'all' ? langDecks() : [getDeck(target)]).filter(d => d && deckCounts(d).newWords > 0);
-  decks.forEach((d, i) => {
-    const share = Math.floor(n / decks.length) + (i < n % decks.length ? 1 : 0);
-    if (share) d.extra = { day: dayKey(), n: extraToday(d) + share };
-  });
-  save();
-}
-// Een ronde heeft nooit meer dan ROUND woorden. Eerst de woorden waar je nog mee bezig bent, de rest wordt een
+// Een ronde heeft nooit meer dan roundSize() woorden (instelling 'Woorden per ronde'). Eerst de woorden waar je nog mee bezig bent, de rest wordt een
 // mengsel van herhalingen en nieuwe woorden (ongeveer 2 : 1; is er van de ene soort te weinig, dan vult de andere aan).
 // Wat niet past, komt in een volgende ronde.
-const ROUND = 20;
+const roundSize = () => clampRound(db.settings.roundSize);
+// Om en om één uit elke lijst (eerste van elke, dan tweede van elke, ...), zodat bij "Alles oefenen" geen lijst alles opeist.
+function roundRobin(lists) {
+  const out = [];
+  for (let i = 0; lists.some(l => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
 function planRound(target) {
   const decks = target === 'all' ? langDecks() : db.decks.filter(d => d.id === target);
   const eod = endOfDay(Date.now());
-  const learn = [], review = [], freshBy = [];
+  const learnBy = [], reviewBy = [], freshBy = [];
   for (const deck of decks) {
-    const dRev = [];
+    const dRev = [], dLrn = [];
     for (const c of activeCards(deck)) for (const d of dirsOf(deck)) {
       const st = c.p?.[d]; const ref = { deck: deck.id, card: c.id, dir: d };
       if (isNewSt(st)) continue;
       if (st.s === 'review') { if (st.due <= eod) dRev.push(ref); }
-      else learn.push(ref);
+      else dLrn.push(ref);
     }
-    review.push(...shuffle(dRev).slice(0, optsOf(deck).maxReviews));
+    learnBy.push(dLrn);
+    reviewBy.push(shuffle(dRev));
     freshBy.push(planNew(deck));
   }
   const keys = refs => [...new Set(refs.map(wordKey))];
-  const learnKeys = shuffle(keys(learn)).slice(0, ROUND);
+  // Leer-woorden en herhalingen net als nieuwe woorden om en om uit de lijsten (elke lijst in eigen geschudde volgorde).
+  const learn = learnBy.flat(), review = reviewBy.flat();
+  // Elke lijst zonder leer-woorden maar mét herhalingen of nieuwe woorden krijgt minstens één plek (herhaling eerst, anders
+  // nieuw woord), onafhankelijk van de volgorde van de lijsten. De reserve is hooguit de helft van de ronde.
+  const reservedBy = [];
+  if (learnBy.length > 1) learnBy.forEach((l, i) => { if (!l.length && (reviewBy[i].length || freshBy[i].length)) reservedBy.push(i); });
+  const N = roundSize();
+  const reserve = Math.min(reservedBy.length, Math.floor(roundSize() / 2));
+  const learnKeys = [...new Set(roundRobin(learnBy.map(l => shuffle(keys(l)))))].slice(0, N - reserve);
   const chosen = new Set(learnKeys);
-  const slots = ROUND - chosen.size;
+  // Gegarandeerde plekken: per gereserveerde lijst (in geschudde volgorde als er meer zijn dan de reserve) één woord.
+  const guaranteed = new Set();
+  for (const i of shuffle(reservedBy).slice(0, reserve)) {
+    const k = [...keys(reviewBy[i]), ...keys(freshBy[i])].find(k => !chosen.has(k) && !guaranteed.has(k));
+    if (k) guaranteed.add(k);
+  }
+  guaranteed.forEach(k => chosen.add(k));
+  const slots = N - chosen.size;
   // Een woord kan in meer dan één groep zitten (de ene richting aan het leren, de andere nog nieuw); het telt één keer.
-  const revKeys = keys(review).filter(k => !chosen.has(k));
+  const revKeys = [...new Set(roundRobin(reviewBy.map(keys)))].filter(k => !chosen.has(k));
   // Nieuwe woorden om en om uit de lijsten, zodat bij "Alles oefenen" geen lijst alles opeist.
-  const perDeck = freshBy.map(keys), freshAll = [];
-  for (let i = 0; perDeck.some(l => i < l.length); i++) for (const l of perDeck) if (i < l.length) freshAll.push(l[i]);
-  const freshKeys = [...new Set(freshAll)].filter(k => !chosen.has(k));
+  const freshKeys = [...new Set(roundRobin(freshBy.map(keys)))].filter(k => !chosen.has(k));
   const revOnly = revKeys.filter(k => !freshKeys.includes(k));
   const newN = Math.min(freshKeys.length, Math.max(Math.ceil(slots / 3), slots - revOnly.length));
   freshKeys.slice(0, newN).forEach(k => chosen.add(k));
-  for (const k of [...revKeys, ...freshKeys]) if (chosen.size < ROUND) chosen.add(k);   // aanvullen tot ROUND
+  for (const k of [...revKeys, ...freshKeys]) if (chosen.size < N) chosen.add(k);   // aanvullen tot N
   const pick = refs => refs.filter(r => chosen.has(wordKey(r)));
   const fresh = pick(freshBy.flat());
   // Eerst wat nog aan het leren was, daarna herhalingen en nieuwe woorden door elkaar (2 : 1).
@@ -385,11 +379,11 @@ function planRound(target) {
 }
 const roundWords = target => new Set(planRound(target).map(wordKey)).size;
 
-function startSession(target, extraWords = 0) {
+function startSession(target) {
   const decks = target === 'all' ? langDecks() : db.decks.filter(d => d.id === target);
-  if (extraWords) addExtra(target, extraWords);
-  else count(target === 'all' ? 'Geoefend: alles (' + LANGS[curLang()].name + ')' : 'Geoefend: ' + deckLabel(decks[0]));
-  session = { target, queue: planRound(target), done: 0, current: null, revealed: false, undo: null, started: Date.now(), seen: new Set(), skipped: new Set(), good: {} };
+  count(target === 'all' ? 'Geoefend: alles (' + LANGS[curLang()].name + ')' : 'Geoefend: ' + deckLabel(decks[0]));
+  const queue = planRound(target);
+  session = { target, queue, total: new Set(queue.map(wordKey)).size, done: 0, current: null, revealed: false, undo: null, started: Date.now(), seen: new Set(), skipped: new Set(), good: {} };
   nextCard();
 }
 
@@ -411,16 +405,16 @@ function answersLeft(ref) {
   return 1;
 }
 // Woorden klaar / totaal in deze ronde, en een schatting van de tijd die nog nodig is.
-// Woorden die je verbergt of overslaat tellen niet mee, dus het totaal blijft het aantal van de ronde.
+// Het totaal staat vast bij het begin van de ronde; een verborgen of overgeslagen woord telt als afgehandeld
+// (bij "Ken ik al" op een nieuw woord komt er een vervanger in de plaats).
 function roundProgress() {
   const s = session, rest = [s.current, ...s.queue].filter(Boolean);
   const left = new Set(rest.map(wordKey));
-  const done = [...s.seen].filter(k => !left.has(k) && !s.skipped.has(k)).length;
   // Gemiddelde antwoordtijd van de laatste antwoorden, lange pauzes afgekapt; plus 10% voor fouten.
   const ms = db.events.slice(-200).filter(e => e[EV.kind] < 8 && e[EV.grade] <= 4).map(e => e[EV.ms]).filter(x => x > 500).map(x => Math.min(x, 30000));
   const per = ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : 8000;
   const answers = rest.reduce((n, r) => n + answersLeft(r), 0);
-  return { done, total: done + left.size, mins: Math.max(1, Math.round(answers * per * 1.1 / 60000)) };
+  return { done: Math.max(0, s.total - left.size), total: s.total, mins: Math.max(1, Math.round(answers * per * 1.1 / 60000)) };
 }
 // Stipjes voor het huidige woord: hoe vaak je het in deze ronde goed had, en hoe vaak nog nodig.
 function wordDots() {
@@ -803,7 +797,7 @@ function deckWords(d) {
     else { w.learned++; if (dirsOf(d).some(x => c.p?.[x]?.due <= eod)) w.due++; }
   }
   w.total = w.new + w.busy + w.learned;
-  w.newNow = Math.min(w.new, newLeftToday(d));
+  w.newNow = w.new;
   w.ready = w.newNow + w.busy + w.due;
   return w;
 }
@@ -843,26 +837,23 @@ function uiToggle() {
     </div>`;
 }
 
-// Oefenknop: staat er iets klaar, dan "Oefen". Ben je klaar voor vandaag maar zijn er nog nieuwe woorden,
-// dan "Nog 20 nieuwe woorden" (je eigen tempo), zodat je meteen verder kunt.
-function practiceBtn(target, ready, newLeft, n, label, cls = '') {
-  n = n || 20;
+// Oefenknop: staat er iets klaar, dan "Oefen", anders "Alles gedaan".
+function practiceBtn(target, ready, label, cls = '') {
   if (ready) return `<button class="btn primary ${cls}" data-go="#/study/${esc(target)}">${label}</button>`;
-  if (newLeft) return `<button class="btn primary ${cls}" data-act="extra" data-id="${esc(target)}" data-n="${n}" data-count="Nog nieuwe woorden">${tn(Math.min(n, newLeft), 'Nog {n} nieuw woord', 'Nog {n} nieuwe woorden')}</button>`;
   return `<button class="btn ${cls}" disabled>${t('Alles gedaan')}</button>`;
 }
 
 function viewHome() {
-  let all = 0, newAll = 0;
+  let all = 0;
   const L = LANGS[curLang()];
   const rows = langDecks().map(d => {
-    const w = deckWords(d); all += w.ready; newAll += w.new;
+    const w = deckWords(d); all += w.ready;
     return `<div class="card deckcard">
       <div class="name">${esc(deckName(d))}</div>
       <div class="info">${deckSummary(d)}</div>
       <div class="deck-actions">
         <button class="btn" data-go="#/deck/${esc(d.id)}">${t('Bekijk lijst')}</button>
-        ${practiceBtn(d.id, w.ready, w.new, optsOf(d).newWords, t('Oefen'))}
+        ${practiceBtn(d.id, w.ready, t('Oefen'))}
       </div>
     </div>`;
   }).join('');
@@ -876,14 +867,15 @@ function viewHome() {
     </header>
     <p class="muted">${today.words ? todayText(today) : t('Vandaag nog niet geoefend.')}</p>
     <div class="hero">
-      ${practiceBtn('all', all, newAll, 20, tn(all ? roundWords('all') : 0, 'Alles oefenen ({n} woord)', 'Alles oefenen ({n} woorden)'), 'block')}
+      ${practiceBtn('all', all, tn(all ? roundWords('all') : 0, 'Alles oefenen ({n} woord)', 'Alles oefenen ({n} woorden)'), 'block')}
     </div>
     <h2>${t('Woordenlijsten')}</h2>
     <div class="list">${rows || `<div class="card"><p>${t('Nog geen lijsten voor {taal}.', { taal: langName(curLang()) })}</p><p class="muted small">${t('Maak een lijst door woorden te plakken, met {taal} links en {nl} rechts.', { taal: langName(curLang()), nl: nlName() })}</p></div>`}</div>
     <div class="row" style="margin-top:14px">
       <button class="btn" data-go="#/import/new">+ ${t('Nieuwe lijst')}</button>
       ${STARTERS.some(s => (s.lang || 'es') === curLang()) ? `<button class="btn" data-go="#/library">+ ${t('Kant-en-klaar')}</button>` : ''}
-    </div>`;
+    </div>
+    ${STARTERS.some(s => s.off && (s.lang || 'es') === curLang() && !db.decks.some(d => d.starter === s.key)) ? `<p class="muted small">${t('Er staan nog meer lijsten klaar. Zet ze aan via {knop}.', { knop: t('Kant-en-klaar') })}</p>` : ''}`;
 }
 
 // ---------- Menu (zijlade) ----------
@@ -928,12 +920,24 @@ function openMenu() {
   document.getElementById('drawer').setAttribute('aria-hidden', 'false');
   document.getElementById('drawer').querySelector('button')?.focus({ preventScroll: true });
 }
-function closeMenu() { if (menuOpen) history.back(); }   // de terugknop sluit het menu ook: één weg
-window.addEventListener('popstate', () => {
-  if (!menuOpen) return render();
+function hideMenuUi() {
   menuOpen = false;
   document.body.classList.remove('menu-open');
   document.getElementById('drawer').setAttribute('aria-hidden', 'true');
+}
+// Kiezen in het menu: het menu-item in de geschiedenis wordt de nieuwe pagina. Zonder history.back() herstelt de browser
+// geen scrollpositie van het overzicht, dus de nieuwe pagina begint bovenaan; Terug herstelt het overzicht wel.
+function menuNavigate(h) {
+  if (!menuOpen || h === '#/' || h === '#' || h === here()) return false;
+  hideMenuUi();
+  history.replaceState({ d: depth() + 1, from: here() }, '', h);
+  render();
+  return true;
+}
+function closeMenu() { if (menuOpen) history.back(); }   // de terugknop sluit het menu ook: één weg
+window.addEventListener('popstate', () => {
+  if (!menuOpen) { popping = true; try { render(); } finally { popping = false; } return; }
+  hideMenuUi();
   if (pendingGo) { const h = pendingGo; pendingGo = null; if (h !== here()) go(h); }
 });
 
@@ -974,19 +978,16 @@ function flashHtml({ dir, card, revealed, sub, removable, deck, skippable, dots 
 function viewStudy(target) {
   if (!session || session.target !== target) startSession(target);
   const s = session;
-  const back = topbar('#/', '', (s.undo ? `<button class="iconbtn" data-act="undo" data-count="Ongedaan" title="${t('Laatste antwoord ongedaan maken')}">↶ ${t('Ongedaan')}</button>` : '') + soundBtn());
+  const studyTitle = target === 'all' ? t('Alles oefenen') : (getDeck(target) ? deckName(getDeck(target)) : '');
+  const back = topbar('#/', esc(studyTitle), (s.undo ? `<button class="iconbtn" data-act="undo" data-count="Ongedaan" title="${t('Laatste antwoord ongedaan maken')}">↶ ${t('Ongedaan')}</button>` : '') + soundBtn());
   if (!s.current) {
     const mine = db.events.filter(e => e[EV.t] >= s.started && counts(e));
     const mw = wordsIn(mine);
     const mins = Math.round(mine.reduce((n, e) => n + e[EV.ms], 0) / 60000);
-    const decks = target === 'all' ? langDecks() : [getDeck(target)].filter(Boolean);
-    const moreNew = decks.reduce((n, d) => n + deckCounts(d).newWords, 0);
-    const moreN = (target === 'all' ? ROUND : optsOf(decks[0]).newWords) || ROUND;   // je eigen tempo
     const nextN = roundWords(target);   // woorden die nu nog klaarstaan voor een volgende ronde
     const more = nextN
       ? `<button class="btn primary block" data-act="round" data-id="${esc(target)}" data-count="Nog een ronde" style="margin-top:12px">${tn(nextN, 'Nog een ronde ({n} woord)', 'Nog een ronde ({n} woorden)')}</button>`
-      : moreNew ? `<p class="muted">${tn(moreNew, 'Er is nog {n} nieuw woord over.', 'Er zijn nog {n} nieuwe woorden over.')}</p>
-        <button class="btn primary block" data-act="extra" data-id="${esc(target)}" data-n="${moreN}" data-count="Doorgaan met nieuwe woorden" style="margin-top:12px">${tn(Math.min(moreN, moreNew), 'Doorgaan met {n} nieuw woord', 'Doorgaan met {n} nieuwe woorden')}</button>` : '';
+      : '';
     return `${back}<div class="done">
       <div class="big">🎉</div>
       <h1>${mine.length ? LANGS[curLang()].bravo : t('Niets te doen')}</h1>
@@ -1022,7 +1023,7 @@ function viewFree(deckId, mode = 'free') {
   if (!free || free.deck !== deckId || free.mode !== mode) startFree(deckId, mode);
   const deck = getDeck(deckId); if (!deck || !free) return viewNotFound();
   const check = mode === 'check';
-  const back = topbar('#/deck/' + esc(deckId), check ? t('Verborgen woorden') : t('Vrij oefenen'), soundBtn());
+  const back = topbar('#/deck/' + esc(deckId), (check ? t('Verborgen woorden') : t('Vrij oefenen')) + ' · ' + esc(deckName(deck)), soundBtn());
   if (!free.queue.length && check) {
     return `${back}<div class="done"><div class="big">👀</div><h1>${t('Klaar met doorkijken')}</h1>
       <p class="muted">${free.total ? tn(free.known, 'Je kent nog {n} woord.', 'Je kent nog {n} woorden.') + ' ' + tn(free.again, '{n} woord gaat terug in het oefenen.', '{n} woorden gaan terug in het oefenen.') : t('Er zijn geen verborgen woorden in deze lijst.')}</p>
@@ -1072,8 +1073,6 @@ function viewDeck(id) {
     const days = Math.round((startOfDay(next) - startOfDay(now)) / DAY);
     return days === 1 ? t('geleerd · morgen terug') : t('geleerd · over {n} d terug', { n: days });
   };
-  const perWord = dirsOf(d).length;
-  const rounds = o.newWords ? Math.ceil(c.newWords / o.newWords) : 0;
   const todo = c.nw + c.lrn + c.rev;
   const sel = viewDeck.sel, selecting = viewDeck.selecting;
   const hiddenN = d.cards.filter(x => x.hidden && x.hidden !== 'removed').length;
@@ -1089,23 +1088,12 @@ function viewDeck(id) {
     ${topbar('#/', esc(deckName(d)))}
     <div class="card" style="margin:0 0 12px">${deckSummary(d)}</div>
     <div class="row">
-      ${practiceBtn(d.id, todo, c.newWords, o.newWords, t('Oefen'))}
+      ${practiceBtn(d.id, todo, t('Oefen'))}
       <button class="btn" data-go="#/free/${esc(d.id)}" ${activeCards(d).length ? '' : 'disabled'}>${t('Vrij oefenen')}</button>
     </div>
 
-    <h2>${t('Hoeveel nieuwe woorden per dag?')}</h2>
-    <div class="seg" role="radiogroup" aria-label="${t('Nieuwe woorden per dag')}">
-      ${Object.entries(PRESETS).map(([k, p]) => `<button class="${o.preset === k ? 'on' : ''}" role="radio" aria-checked="${o.preset === k}" data-act="set-preset" data-id="${esc(d.id)}" data-key="${k}">
-        ${t(p.label)}<span>${tn(p.newWords, '{n} woord', '{n} woorden')}</span></button>`).join('')}
-    </div>
-    ${!PRESETS[o.preset] ? `<p class="small" style="margin:8px 0 0">${tn(o.newWords, 'Nu: eigen instelling, {n} woord per dag.', 'Nu: eigen instelling, {n} woorden per dag.')}</p>` : ''}
-    <p class="muted small" style="margin-top:8px">${perWord === 2 ? t('Zoveel nieuwe woorden krijg je per dag, elk in beide richtingen.') : t('Zoveel nieuwe woorden krijg je per dag.')} ${t('Stop je halverwege en ga je dezelfde dag verder, dan ga je door met dezelfde woorden. De volgende dag komen er nieuwe bij.')}
-      ${c.newWords ? tn(rounds, 'Alle {w} nieuwe woorden heb je na ±{n} dag gehad.', 'Alle {w} nieuwe woorden heb je na ±{n} dagen gehad.', { w: c.newWords }) : ''}
-      ${t('Ben je klaar en wil je verder? Dan krijg je met één tik een nieuwe portie woorden.')}</p>
     <details style="margin-top:10px" class="card">
-      <summary>${t('Eigen aantal en meer instellingen')}</summary>
-      ${optField('newWords', t('Nieuwe woorden per dag'), o.newWords, '', 'min="0" max="500"')}
-      ${optField('maxReviews', t('Maximaal te herhalen kaarten per keer oefenen'), o.maxReviews, '', 'min="0" max="9999"')}
+      <summary>${t('Meer instellingen')}</summary>
       ${optField('learnSteps', t('Een nieuw woord komt terug na … kaarten'), o.learnSteps.join(' '), t('Eerste getal: na "Opnieuw". Na "Goed" schuift het woord door naar het volgende getal, en daarna naar de volgende keer oefenen. "Moeilijk" is ongeveer 1,8 keer zo ver. Standaard: 8 25.'), 'text')}
       ${optField('relearnSteps', t('Een vergeten woord komt terug na … kaarten'), o.relearnSteps.join(' '), t('Standaard: {v}.', { v: 10 }), 'text')}
       ${optField('gradIvl', t('Eerste pauze als je een nieuw woord kent (dagen)'), o.gradIvl, t('1 = de volgende keer dat je oefent. Standaard: 1.'), 'min="1" max="30"')}
@@ -1151,8 +1139,14 @@ function viewDeck(id) {
       </select>
       <div class="row" style="margin-top:14px">
         <button class="btn" data-act="share-deck" data-id="${esc(d.id)}">${t('Lijst delen')}</button>
-        <button class="btn danger" data-act="del-deck" data-id="${esc(d.id)}">${t('Lijst verwijderen')}</button>
+        ${d.starter ? '' : `<button class="btn danger" data-act="del-deck" data-id="${esc(d.id)}">${t('Lijst verwijderen')}</button>`}
       </div>
+      ${d.starter ? `<div class="row" style="margin-top:14px;align-items:flex-start">
+        <div style="flex:1;min-width:200px"><button class="btn block" data-act="off-deck" data-id="${esc(d.id)}">${t('Uitzetten')}</button>
+          <p class="muted small" style="margin:6px 0 0">${t('Verdwijnt uit je overzicht, voortgang blijft bewaard (terug te zetten bij Kant-en-klare lijsten).')}</p></div>
+        <div style="flex:1;min-width:200px"><button class="btn danger block" data-act="del-deck" data-id="${esc(d.id)}">${t('Lijst verwijderen')}</button>
+          <p class="muted small" style="margin:6px 0 0">${t('Lijst en voortgang gaan weg, kan niet ongedaan.')}</p></div>
+      </div>` : ''}
     </div>`;
 }
 
@@ -1200,14 +1194,34 @@ function viewLibrary() {
   return `
     ${topbar('#/', t('Kant-en-klare lijsten'))}
     ${curLang() === 'es' ? `<p class="muted small">${t('Spaans zoals in Spanje. Waar Latijns-Amerika een ander woord gebruikt, staat dat in de notitie.')}</p>` : ''}
-    <p class="muted small">${t('Zet aan wat je wilt leren. Zet je een lijst uit, dan verdwijnt hij uit je overzicht maar blijft je voortgang bewaard. Een lijst die aanstaat is je eigen kopie: via "Bekijk lijst" kun je woorden toevoegen, wijzigen en verwijderen.')}</p>
+    <p class="muted small">${t('Zet aan wat je wilt leren. Zet je een lijst uit, dan verdwijnt hij uit je overzicht maar blijft je voortgang bewaard. Via "Bekijk lijst" kun je een lijst bekijken voordat je hem aanzet. Een lijst die aanstaat is je eigen kopie: daar kun je woorden toevoegen, wijzigen en verwijderen.')}</p>
     <div class="list">${STARTERS.filter(s => (s.lang || 'es') === curLang()).map(s => {
       const d = db.decks.find(x => x.starter === s.key), on = !!d && !d.archived;
       return `<div class="card deck"><div class="info"><div class="name">${esc(d ? deckName(d) : t(s.name))}</div>
-        <div class="muted small">${tn(d ? d.cards.length : s.words.length, '{n} woord', '{n} woorden')}: ${esc(s.words.slice(0, 4).map(w => w[0]).join(', '))}…</div>
-        ${on ? `<button class="linkbtn small" data-go="#/deck/${esc(d.id)}">${t('Bekijk lijst')} ›</button>` : ''}</div>
+        <div class="muted small">${tn(d ? d.cards.length : s.words.length, '{n} woord', '{n} woorden')}: ${esc(s.words.slice(0, 4).map(w => w[0]).join(', ').replace(/…$/, ''))}…</div>
+        <button class="linkbtn small" data-go="${on ? '#/deck/' + esc(d.id) : '#/starter/' + esc(s.key)}">${t('Bekijk lijst')} ›</button></div>
         <button class="switch" role="switch" aria-checked="${on}" aria-label="${esc(t(s.name))}" data-act="toggle-starter" data-key="${esc(s.key)}"><span></span></button></div>`;
     }).join('')}</div>`;
+}
+
+// Alleen-lezen voorbeeld van een kant-en-klare lijst, om te bekijken voordat je hem aanzet.
+// Staat er een eigen kopie (ook een uitgezette, met voortgang), dan tonen we die: dat zijn de woorden die terugkomen bij aanzetten.
+function viewStarter(key) {
+  const s = STARTERS.find(x => x.key === key); if (!s) return viewNotFound();
+  const d = db.decks.find(x => x.starter === s.key), on = !!d && !d.archived;
+  const words = d ? d.cards.filter(x => x.hidden !== 'removed').map(x => [x.term, x.nl, x.note]) : s.words;
+  const lang = s.lang || 'es';
+  return `
+    ${topbar('#/library', esc(d ? deckName(d) : t(s.name)))}
+    <div class="card" style="margin:0 0 12px">
+      <div class="muted small">${t('Voorbeeld')} · ${tn(words.length, '{n} woord', '{n} woorden')}</div>
+      <div class="row" style="margin-top:10px">${on
+        ? `<button class="btn primary" data-go="#/deck/${esc(d.id)}">${t('Bekijk lijst')}</button>`
+        : `<button class="btn primary" data-act="starter-on" data-key="${esc(s.key)}">${t('Zet aan')}</button>`}</div>
+    </div>
+    <div class="card" style="padding:4px 12px">
+      ${words.map(([term, nl, note]) => `<div class="cardrow starterrow" style="cursor:default"><div class="term" lang="${lang}">${esc(term)}</div><div class="nl">${esc(nl)}</div>${note ? `<div class="due">${esc(note)}</div>` : ''}</div>`).join('') || `<p class="muted">${t('Geen woorden.')}</p>`}
+    </div>`;
 }
 
 function viewSettings() {
@@ -1218,6 +1232,16 @@ function viewSettings() {
     ${topbar('#/', t('Instellingen'))}
     <h2 style="margin-top:4px">${t('Taal van de app')}</h2>
     ${uiToggle()}
+    <h2>${t('Oefenen')}</h2>
+    <div class="card">
+      <label for="roundsize">${t('Woorden per ronde')}</label>
+      <div class="row stepper">
+        <button class="btn" data-act="round-size" data-step="-5" aria-label="${t('Minder')}">−</button>
+        <input type="number" id="roundsize" value="${roundSize()}" min="${ROUND_MIN}" max="${ROUND_MAX}" inputmode="numeric">
+        <button class="btn" data-act="round-size" data-step="5" aria-label="${t('Meer')}">+</button>
+      </div>
+      <p class="muted small">${t('Zoveel woorden heeft een ronde: eerst wat je nog aan het leren bent, daarna ongeveer 2 herhalingen op 1 nieuw woord. Wil je meer nieuwe woorden, doe dan nog een ronde.')}</p>
+    </div>
     <h2>${t('Weergave')}</h2>
     <div class="seg" role="radiogroup" aria-label="${t('Kleurmodus')}">
       ${[['auto', t('Automatisch'), t('zoals je telefoon')], ['light', t('Licht'), ''], ['dark', t('Donker'), '']].map(([k, label, sub]) => {
@@ -1551,7 +1575,7 @@ function bindTips() {
 }
 
 // Naam en versie, onderaan het menu en de instellingen.
-const creditHtml = () => `Woordkoffer ${APP_VERSION} · <a href="${SOURCE_URL}" target="_blank" rel="noopener">${t('open source')}</a><br>© 2026 ${MAKER}`;
+const creditHtml = () => `Woordkoffer ${APP_VERSION} · <a href="${SOURCE_URL}" target="_blank" rel="noopener">${t('open source')}</a><br>${t('Gemaakt met hulp van Claude (AI), ook de meeste vertalingen.')}<br>© 2026 ${MAKER}`;
 
 function viewNotFound() {
   return `<div class="done"><h1>${t('Niet gevonden')}</h1><button class="btn primary" data-go="#/">${t('Naar het overzicht')}</button></div>`;
@@ -1559,6 +1583,7 @@ function viewNotFound() {
 
 // ---------- Renderen ----------
 let lastSpoken = null;
+let lastRoute = null, popping = false;
 function render() {
   applyTheme();   // ook na het terugzetten van een back-up of kopie
   document.documentElement.lang = uiLang();
@@ -1577,11 +1602,16 @@ function render() {
     case 'card': html = viewCard(r.a, r.b); break;
     case 'import': html = viewImport(r.a || 'new'); break;
     case 'library': html = viewLibrary(); break;
+    case 'starter': html = viewStarter(r.a); break;
     case 'settings': html = viewSettings(); break;
     case 'stats': html = viewStats(); break;
     default: html = viewNotFound();
   }
   $app.innerHTML = html;
+  // Een andere pagina begint bovenaan; hetzelfde scherm opnieuw tekenen (schakelaar, tempo, ...) laat de plek staan.
+  const key = [r.name, r.a, r.b].join('/');
+  if (key !== lastRoute && !popping) window.scrollTo(0, 0);
+  lastRoute = key;
   if (menuOpen) drawMenu();
   afterRender(r);
 }
@@ -1611,7 +1641,7 @@ function currentFlash() {
 
 function bindOptions(d) {
   const o = () => (d.opts ||= {});
-  const numbers = { newWords: [0, 500], maxReviews: [0, 9999], gradIvl: [1, 30], easyPause: [1, 365], maxIvl: [1, 36500] };
+  const numbers = { gradIvl: [1, 30], easyPause: [1, 365], maxIvl: [1, 36500] };
   const percents = { startEase: [130, 500], hardFactor: [100, 200], easyBonus: [100, 300] };
   document.querySelectorAll('[data-opt]').forEach(inp => inp.addEventListener('change', () => {
     const k = inp.dataset.opt; const v = inp.value;
@@ -1621,10 +1651,6 @@ function bindOptions(d) {
       o()[k] = arr;
     } else if (numbers[k]) {
       const [lo, hi] = numbers[k]; o()[k] = Math.max(lo, Math.min(hi, Math.round(Number(v)) || lo));
-      if (k === 'newWords' || k === 'maxReviews') {
-        const p = PRESETS[optsOf(d).preset];
-        if (!p || p.newWords !== optsOf(d).newWords || p.maxReviews !== optsOf(d).maxReviews) o().preset = 'eigen';
-      }
     } else if (percents[k]) {
       const [lo, hi] = percents[k]; o()[k] = Math.max(lo, Math.min(hi, Number(v) || lo)) / 100;
     }
@@ -1684,6 +1710,7 @@ function afterRender(r) {
   } else { viewDeck.q = ''; viewDeck.deck = null; }
   if (r.name === 'settings') {
     const s = db.settings;
+    document.getElementById('roundsize').addEventListener('change', e => setRoundSize(e.target.value));
     document.getElementById('rate').addEventListener('change', e => { s.rate = parseFloat(e.target.value); save(); });
     document.getElementById('restore').addEventListener('change', e => readFile(e.target, txt => {
       let data; try { data = normalize(JSON.parse(txt)); } catch (err) { data = null; }
@@ -1695,6 +1722,11 @@ function afterRender(r) {
   }
 }
 
+// Woorden per ronde instellen. Een lopende ronde blijft zoals ze is; de volgende ronde gebruikt de nieuwe waarde.
+function setRoundSize(v) {
+  const n = clampRound(v);
+  db.settings.roundSize = n; save(); toast(t('Opgeslagen')); rerenderKeepScroll();
+}
 function rerenderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 // De woorden die in de lijst geselecteerd zijn.
 const selected = d => d.cards.filter(c => viewDeck.sel.has(c.id));
@@ -1711,7 +1743,7 @@ document.addEventListener('click', e => {
   if (['study', 'free', 'check'].includes(route().name)) audioOn();   // geluid mag pas starten na een tik
   if (e.target.closest('.drawer-backdrop')) return closeMenu();
   const menuGo = e.target.closest('[data-menu-go]');
-  if (menuGo) { pendingGo = menuGo.dataset.menuGo; return closeMenu(); }
+  if (menuGo) { if (menuNavigate(menuGo.dataset.menuGo)) return; pendingGo = menuGo.dataset.menuGo; return closeMenu(); }
   const counted = e.target.closest('[data-count]');
   if (counted && !counted.disabled) count(counted.dataset.count);
   const el = e.target.closest('[data-go],[data-back],[data-act],[data-grade],[data-free]');
@@ -1754,18 +1786,7 @@ document.addEventListener('click', e => {
     case 'remove-word': if (route().name === 'study') removeCurrent(); else removeFree(); break;
     case 'free-restart': startFree(free.deck); render(); break;
     case 'round': startSession(el.dataset.id); render(); break;
-    case 'extra': {
-      const n = Number(el.dataset.n) || 20;
-      if (route().name === 'study') { startSession(el.dataset.id, n); render(); }
-      else { session = null; addExtra(el.dataset.id, n); go('#/study/' + el.dataset.id); }
-      break;
-    }
-    case 'set-preset': {
-      const d = getDeck(el.dataset.id); const p = PRESETS[el.dataset.key]; if (!d || !p) return;
-      d.opts = { ...(d.opts || {}), preset: el.dataset.key, newWords: p.newWords, maxReviews: p.maxReviews };
-      save(); toast(t('{label}: {n} nieuwe woorden per dag', { label: t(p.label), n: p.newWords })); rerenderKeepScroll();
-      break;
-    }
+    case 'round-size': setRoundSize(roundSize() + Number(el.dataset.step)); break;
     case 'sel-start': viewDeck.selecting = true; viewDeck.sel = new Set(); rerenderKeepScroll(); break;
     case 'sel-done': viewDeck.selecting = false; viewDeck.sel = new Set(); rerenderKeepScroll(); break;
     case 'sel-all': {
@@ -1798,8 +1819,10 @@ document.addEventListener('click', e => {
     }
     case 'reset-opts': {
       const d = getDeck(el.dataset.id); if (!d) return;
-      if (!confirm(t('Alle tempo-instellingen van deze lijst terugzetten naar de standaard?'))) return;
-      d.opts = {}; save(); toast(t('Standaardwaarden teruggezet')); render();
+      if (!confirm(t('Alle instellingen van deze lijst terugzetten naar de standaard?'))) return;
+      // Alleen de instellingen uit "Meer instellingen"; andere opgeslagen waarden blijven staan.
+      for (const k of ['learnSteps', 'relearnSteps', 'gradIvl', 'easyPause', 'startEase', 'hardFactor', 'easyBonus', 'maxIvl']) delete d.opts?.[k];
+      save(); toast(t('Standaardwaarden teruggezet')); render();
       break;
     }
     case 'toggle-starter': {
@@ -1811,6 +1834,26 @@ document.addEventListener('click', e => {
       else { d.archived = true; toast(t('"{naam}" uitgezet. Je voortgang blijft bewaard.', { naam: deckName(d) })); }
       count((d.archived ? 'Lijst uit: ' : 'Lijst aan: ') + deckLabel(d));
       save(); rerenderKeepScroll();
+      break;
+    }
+    case 'off-deck': {
+      // Vanuit de lijstweergave van een kant-en-klare lijst: zelfde als de schakelaar uitzetten, daarna naar het overzicht.
+      const d = getDeck(el.dataset.id); if (!d || !d.starter) return;
+      d.archived = true; toast(t('"{naam}" uitgezet. Je voortgang blijft bewaard.', { naam: deckName(d) }));
+      count('Lijst uit: ' + deckLabel(d));
+      save(); goHome();
+      break;
+    }
+    case 'starter-on': {
+      // Vanuit het voorbeeld: dezelfde actie als de schakelaar aanzetten (nieuw toevoegen of uitgezette lijst terugzetten), daarna naar de lijst.
+      const s = STARTERS.find(x => x.key === el.dataset.key); if (!s) return;
+      let d = db.decks.find(x => x.starter === s.key);
+      if (d && !d.archived) return replaceWith('#/deck/' + d.id);
+      if (!d) { d = starterDeck(s); db.decks.push(d); toast(t('"{naam}" toegevoegd', { naam: deckName(d) })); }
+      else { delete d.archived; toast(t('"{naam}" staat weer aan, met je voortgang', { naam: deckName(d) })); }
+      count('Lijst aan: ' + deckLabel(d));
+      save();
+      replaceWith('#/deck/' + d.id);
       break;
     }
     case 'do-import': {
@@ -1850,7 +1893,7 @@ document.addEventListener('click', e => {
     }
     case 'del-deck': {
       const d = getDeck(el.dataset.id); if (!d) return;
-      if (!confirm(t('De lijst "{naam}" met {w} verwijderen? Dit kan niet ongedaan worden.', { naam: deckName(d), w: tn(d.cards.length, '{n} woord', '{n} woorden') }))) return;
+      if (!confirm(t('De lijst "{naam}" met {w} verwijderen? Lijst en voortgang gaan weg. Dit kan niet ongedaan worden.', { naam: deckName(d), w: tn(d.cards.length, '{n} woord', '{n} woorden') }))) return;
       db.decks = db.decks.filter(x => x.id !== d.id); save(); toast(t('Lijst verwijderd')); goHome();
       break;
     }
@@ -1898,7 +1941,7 @@ function count(path, event = true) {
   if (window.goatcounter?.count) send(); else countQueue.push(send);
 }
 const SCREENS = { home: 'overzicht', study: 'oefenen', free: 'vrij-oefenen', check: 'verborgen-woorden', deck: 'lijst',
-  card: 'woord', import: 'woorden-toevoegen', library: 'kant-en-klare-lijsten', settings: 'instellingen', stats: 'statistieken' };
+  card: 'woord', import: 'woorden-toevoegen', library: 'kant-en-klare-lijsten', starter: 'kant-en-klare-lijst-voorbeeld', settings: 'instellingen', stats: 'statistieken' };
 let countedScreen = null;
 function countScreen(r) {
   const name = r.name === 'import' && r.a === 'new' ? 'nieuwe-lijst' : SCREENS[r.name] || 'niet-gevonden';
